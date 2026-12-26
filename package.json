@@ -1,0 +1,7 @@
+{
+  "name": "bachatlens",
+  "type": "module",
+  "scripts": { "start": "node --env-file-if-exists=.env server.mjs" },
+  "engines": { "node": ">=22.9" },
+  "dependencies": { "express": "^4.21.2", "multer": "^2.0.2", "sarvamai": "^1.1.24" }
+}

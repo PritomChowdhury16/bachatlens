@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>BachatLens</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Hind+Siliguri&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f7f8fa;color:#111827;font:14px/1.6 Inter,"Hind Siliguri",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:center;background:#fff;border-bottom:1px solid #e5e7eb;padding:1rem 1.75rem}
+.logo{display:flex;gap:.7rem;align-items:center}.logo i{background:#111827;color:#fff;border-radius:10px;width:42px;height:42px;display:grid;place-items:center;font:600 1.3rem Inter}
+.logo b{display:block;font-size:1.1rem}
+.tag{display:inline-block;border-radius:99px;padding:0 .7rem;font-size:.75rem;font-weight:600;background:#e8efff;color:#1d4ed8}
+nav{display:flex;gap:1.5rem;font-weight:500}nav a{color:inherit;text-decoration:none}
+.right{margin-left:auto;display:flex;gap:1rem;align-items:center;font-weight:600}
+main{display:grid;grid-template-columns:18rem minmax(0,1fr);gap:1.75rem;padding:1.75rem;max-width:90rem;margin:auto}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);padding:1rem}nav{display:none}}
+aside{background:#111827;color:#fff;border-radius:14px;padding:1.25rem;align-self:start}
+.box{display:block;border:1px solid #374151;border-radius:10px;padding:1.1rem;margin-bottom:1rem;text-align:center;color:#cbd5e1}
+#drop{border:2px dashed #4b5563;padding:2rem 1rem;cursor:pointer;overflow-wrap:anywhere}#drop.over,#drop:focus-within{border-color:#93c5fd}
+#bill{position:absolute;opacity:0;width:1px}
+button{font:600 .85rem Inter,sans-serif;border:1px solid #d1d5db;background:#fff;color:#111827;border-radius:8px;padding:.5rem 1rem;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}aside button{width:100%}
+.row{display:flex;justify-content:space-between}
+h1{margin:0;font-size:1.7rem}h2{font-size:1.15rem;margin:1.6rem 0 .7rem}.mute{color:#6b7280}
+.chips{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.2rem 0}.chips button{border-radius:99px}.chips .on{background:#111827;color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:1rem}
+.card,.list,#summary,.scroll{background:#fff;border:1px solid #e5e7eb;border-radius:12px}
+.card{padding:1.1rem}.card b{display:block;font-size:1.8rem}
+.leak{display:grid;grid-template-columns:2fr 1fr auto;gap:1rem;align-items:center;padding:1rem 1.2rem;border-bottom:1px solid #e5e7eb}
+.leak:last-child{border:0}.dup{background:#fde8e8;color:#b91c1c}.sub{background:#ffedd5;color:#9a3412}
+.proof{grid-column:1/-1;background:#fff7e0;border-radius:8px;padding:.5rem .8rem}
+@media(max-width:560px){.leak{grid-template-columns:1fr}}
+.empty{padding:2rem;text-align:center;color:#6b7280}
+#summary{padding:1rem;white-space:pre-wrap}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:.6rem 1.2rem;border-bottom:1px solid #e5e7eb}
+</style></head><body>
+<header>
+<div class="logo"><i>₹</i><div><b>BachatLens</b><span class="tag">Track 03: Save More Money</span></div></div>
+<nav><a href="#top">Dashboard</a><a href="#leaks">Leaks &amp; Audits</a><a href="#lines">Transactions</a></nav>
+<div class="right"><span class="tag">Sarvam AI</span><span>Pritom Chowdhury</span></div>
+</header>
+<main id="top">
+<aside>
+<label class="box" id="drop"><input type="file" id="bill" accept=".pdf,.png,.jpg,.jpeg"><strong id="name">Drop bills or receipts</strong><br>PDF, JPG, PNG · max 5 MB<br><br><span class="tag">Select file</span></label>
+<button id="go" disabled>Run audit</button>
+<p id="status" role="status"></p>
+<div class="box">Voice expense log<br><button disabled>Coming soon</button></div>
+<div class="box"><div class="row"><span>Scans this session</span><b id="scans">0</b></div><div class="row"><span>Last audit time</span><b id="time">–</b></div></div>
+</aside>
+<section>
+<h1>Smart Expense &amp; Leak Audit</h1>
+<p class="mute">Bill audit with Sarvam Document AI and Sarvam 105B</p>
+<div class="chips"><button class="on" data-f="all">All leaks</button><button data-f="dup">Duplicate charges</button><button data-f="sub">Subscriptions</button></div>
+<div class="cards">
+<div class="card">Possible duplicate amount<b id="extra">–</b><span class="mute">Please verify</span></div>
+<div class="card">Subscription charges<b id="subs">–</b><span class="mute">On this bill</span></div>
+<div class="card">Total spend<b id="total">–</b><span class="mute" id="count">No bill yet</span></div>
+</div>
+<h2 id="leaks">Flagged leaks</h2><div class="list" id="flags"><div class="empty">Upload a bill to see results.</div></div>
+<div id="sumbox" hidden><h2>Summary</h2><div id="summary"></div></div>
+<h2 id="lines">Transactions</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Amount</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+</main>
+<script>
+const $=(id)=>document.getElementById(id);
+const add=(p,tag,text="",cls="")=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;p.append(e);return e};
+const rs=(n)=>"₹"+Number(n).toLocaleString("en-IN");
+let file,busy=false,scans=0,flags=[],filter="all";
+const isDup=(x)=>x.type.startsWith("Duplicate");
+function draw(){
+  const list=$("flags");list.replaceChildren();
+  const show=flags.filter(x=>filter==="all"||(filter==="dup")===isDup(x));
+  if(!show.length)add(list,"div","No flags found here.","empty");
+  for(const x of show){
+    const row=add(list,"div","","leak"),who=add(row,"div");
+    add(who,"span",isDup(x)?"Duplicate charge?":"Subscription","tag "+(isDup(x)?"dup":"sub"));
+    add(who,"div",x.proof[0].description);
+    add(row,"strong",rs(x.extra??x.proof.reduce((s,p)=>s+p.amount,0)));
+    const btn=add(row,"button","View evidence"),proof=add(row,"div","","proof");proof.hidden=true;
+    for(const p of x.proof)add(proof,"div",`Line ${p.line}: ${p.date??""} ${p.description} ${rs(p.amount)}`);
+    btn.onclick=()=>{proof.hidden=!proof.hidden};
+  }
+}
+function reset(){
+  flags=[];$("rows").replaceChildren();$("sumbox").hidden=true;
+  for(const id of ["extra","subs","total"])$(id).textContent="–";
+  $("count").textContent="No bill yet";$("flags").replaceChildren();add($("flags"),"div","Run the audit to see results.","empty");
+}
+function pick(f){if(!f||busy)return;file=f;$("name").textContent=f.name;$("go").disabled=false;$("status").textContent="";reset()}
+$("bill").onchange=(e)=>pick(e.target.files[0]);
+const drop=$("drop");
+drop.ondragover=(e)=>{e.preventDefault();drop.classList.add("over")};
+drop.ondragleave=()=>drop.classList.remove("over");
+drop.ondrop=(e)=>{e.preventDefault();drop.classList.remove("over");pick(e.dataTransfer.files[0])};
+document.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{
+  filter=b.dataset.f;document.querySelectorAll(".chips button").forEach(o=>o.classList.toggle("on",o===b));
+  if($("count").textContent!=="No bill yet")draw();
+});
+$("go").onclick=async()=>{
+  busy=true;$("go").disabled=true;reset();$("status").textContent="Reading your bill...";
+  const start=Date.now();
+  try{
+    const body=new FormData();body.append("bill",file);
+    const r=await fetch("/api/audit",{method:"POST",body});
+    const d=await r.json();if(!r.ok)throw new Error(d.error);
+    flags=d.flags;
+    $("extra").textContent=rs(flags.filter(isDup).reduce((s,x)=>s+x.extra,0));
+    $("subs").textContent=rs(flags.filter(x=>!isDup(x)).flatMap(x=>x.proof).reduce((s,p)=>s+p.amount,0));
+    $("total").textContent=rs(d.total);$("count").textContent=`${d.merchant?d.merchant+" · ":""}${d.items.length} lines, ${flags.length} flags`;
+    draw();
+    for(const i of d.items){const tr=add($("rows"),"tr");add(tr,"td",i.date??"");add(tr,"td",i.description);add(tr,"td",rs(i.amount))}
+    $("summary").textContent=d.summary;$("sumbox").hidden=!d.summary;
+    $("scans").textContent=++scans;$("time").textContent=((Date.now()-start)/1000).toFixed(1)+"s";
+    $("status").textContent="";
+  }catch(e){$("status").textContent=e.message||"Something went wrong. Try again."}
+  busy=false;$("go").disabled=false;
+};
+</script></body></html>
