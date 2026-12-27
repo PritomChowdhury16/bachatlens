@@ -42,12 +42,12 @@ td,th{text-align:left;padding:.6rem 1.2rem;border-bottom:1px solid #e5e7eb}
 <label class="box" id="drop"><input type="file" id="bill" accept=".pdf,.png,.jpg,.jpeg"><strong id="name">Drop bills or receipts</strong><br>PDF, JPG, PNG · max 5 MB<br><br><span class="tag">Select file</span></label>
 <button id="go" disabled>Run audit</button>
 <p id="status" role="status"></p>
-<div class="box">Voice expense log<br><button disabled>Coming soon</button></div>
+<div class="box">Voice expense log<br><small>Max 30 seconds</small><button id="mic">Record expense</button><p id="vstatus" role="status"></p></div>
 <div class="box"><div class="row"><span>Scans this session</span><b id="scans">0</b></div><div class="row"><span>Last audit time</span><b id="time">–</b></div></div>
 </aside>
 <section>
 <h1>Smart Expense &amp; Leak Audit</h1>
-<p class="mute">Bill audit with Sarvam Document AI and Sarvam 105B</p>
+<p class="mute">Bill audit and voice log with Sarvam Document AI, Dictate and 105B</p>
 <div class="chips"><button class="on" data-f="all">All leaks</button><button data-f="dup">Duplicate charges</button><button data-f="sub">Subscriptions</button></div>
 <div class="cards">
 <div class="card">Possible duplicate amount<b id="extra">–</b><span class="mute">Please verify</span></div>
@@ -56,6 +56,7 @@ td,th{text-align:left;padding:.6rem 1.2rem;border-bottom:1px solid #e5e7eb}
 </div>
 <h2 id="leaks">Flagged leaks</h2><div class="list" id="flags"><div class="empty">Upload a bill to see results.</div></div>
 <div id="sumbox" hidden><h2>Summary</h2><div id="summary"></div></div>
+<h2>Voice expenses <span id="vtotal"></span></h2><div class="list" id="voice"><div class="empty">Nothing added yet.</div></div>
 <h2 id="lines">Transactions</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Amount</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
 </main>
@@ -112,5 +113,51 @@ $("go").onclick=async()=>{
     $("status").textContent="";
   }catch(e){$("status").textContent=e.message||"Something went wrong. Try again."}
   busy=false;$("go").disabled=false;
+};
+</script><script>
+let rec,timer,vsum=0;
+function toWav(buf){
+  const d=buf.getChannelData(0),v=new DataView(new ArrayBuffer(44+d.length*2));
+  const str=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  str(0,"RIFF");v.setUint32(4,36+d.length*2,true);str(8,"WAVEfmt ");v.setUint32(16,16,true);
+  v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,buf.sampleRate,true);v.setUint32(28,buf.sampleRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,"data");v.setUint32(40,d.length*2,true);
+  d.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));
+  return new Blob([v],{type:"audio/wav"});
+}
+async function send(blob){
+  $("mic").disabled=true;$("vstatus").textContent="Listening to your note...";
+  try{
+    const ctx=new AudioContext({sampleRate:16000});
+    const wav=toWav(await ctx.decodeAudioData(await blob.arrayBuffer()));ctx.close();
+    const body=new FormData();body.append("audio",wav,"note.wav");
+    const r=await fetch("/api/voice",{method:"POST",body});
+    const d=await r.json();if(!r.ok)throw new Error(d.error);
+    $("vstatus").textContent=d.items.length?"Check and add below":"No expense with an amount was heard";
+    if(d.items.length)confirmBox(d);
+  }catch(e){$("vstatus").textContent=e.message}
+  $("mic").disabled=false;
+}
+function confirmBox(d){
+  const list=$("voice");list.querySelector(".empty")?.remove();
+  for(const i of d.items){
+    const row=add(list,"div","","leak"),who=add(row,"div");
+    add(who,"div",i.description);add(who,"small",`Heard: ${d.text}`,"mute");
+    if([...$("rows").rows].some(tr=>tr.cells[2].textContent===rs(i.amount)))add(who,"div","Same amount is on the bill. Check before adding.","tag sub");
+    add(row,"strong",rs(i.amount));
+    const b=add(row,"button","Add");
+    b.onclick=()=>{vsum+=i.amount;$("vtotal").textContent=rs(vsum);b.textContent="Added";b.disabled=true};
+  }
+}
+$("mic").onclick=async()=>{
+  if(rec?.state==="recording"){rec.stop();return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[];
+    rec=new MediaRecorder(stream);
+    rec.ondataavailable=(e)=>chunks.push(e.data);
+    rec.onstop=()=>{clearTimeout(timer);stream.getTracks().forEach(t=>t.stop());$("mic").textContent="Record expense";send(new Blob(chunks,{type:rec.mimeType}))};
+    rec.start();$("mic").textContent="Stop recording";$("vstatus").textContent="Recording...";
+    timer=setTimeout(()=>rec.state==="recording"&&rec.stop(),29000);
+  }catch{$("vstatus").textContent="Microphone permission is needed"}
 };
 </script></body></html>

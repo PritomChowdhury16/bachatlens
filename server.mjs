@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { SarvamAIClient } from "sarvamai";
 import { audit } from "./audit.mjs";
+import { voiceRoute } from "./voice.mjs";
 
 const KEY = process.env.SARVAM_API_KEY;
 if (!KEY) throw new Error("SARVAM_API_KEY nei (.env file check koro)");
@@ -75,6 +76,7 @@ async function explain(flags) {
 
 const app = express();
 app.use(express.static("public"));
+voiceRoute(app);
 let used = 0;
 const MAX = Number(process.env.MAX_AUDITS ?? 30); // credit guard, resets on restart
 

@@ -1,14 +1,34 @@
 # BachatLens
 
-Track: **03 — Save More Money** (Sarvam Year-End Hackathon, Dec 25–30)
+Sarvam Year-End Hackathon, Track 03: Save More Money.
 
-## Problem
-People struggle to track bills, receipts, and voice-logged expenses consistently, so hidden spending goes unnoticed.
+Upload a bill or statement to find possible duplicate charges and subscriptions, with the matching lines as proof. Log expenses by voice.
 
-## Planned Sarvam AI Pipeline
-- **Document AI**: Receipt & bill parsing/extraction
-- **Dictate**: Code-mixed voice expense logging
-- **Sarvam 105B**: Spending & subscription audit
-- **Sarvam Prism**: Impulse-spend probability scoring
-- **Bulbul V4 Flash**: Short voice budget alerts
-api/sarvam-smoke.mjs calls Sarvam 105B (/v1/chat/completions) with SARVAM_API_KEY.
+## Sarvam products
+- **Document AI**: reads line items from PDF, JPG or PNG
+- **Dictate**: turns a voice note (up to 30 seconds) into text
+- **Sarvam 105B**: explains flags in Bengali and turns voice text into expense entries
+
+Totals and duplicate checks are done in code, not by the model.
+
+## Run
+Needs Node.js 22.9 or later and a Sarvam API key.
+
+```bash
+git clone https://github.com/PritomChowdhury16/bachatlens
+cd bachatlens
+npm install
+```
+Create a `.env` file:
+```
+SARVAM_API_KEY=your_key
+```
+```bash
+npm start
+```
+Open http://localhost:3000 and try `sample-statement.png` (test data).
+
+## Limits
+- Flags are suggestions; check them against your statement.
+- Voice entries are not saved after a page reload.
+- Uploads are sent to Sarvam APIs. Uploaded files are deleted from the server after each audit.
