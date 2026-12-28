@@ -27,6 +27,7 @@ SARVAM_API_KEY=your_key
 npm start
 ```
 Open http://localhost:3000 and try `sample-statement.png` (test data).
+Live demo: https://bachatlens.onrender.com
 
 ## Limits
 - Flags are suggestions; check them against your statement.
